@@ -58,7 +58,7 @@ export const experience = [
 // Fill in `url` and the panel shows a link.
 export const projects: { title: string; text: string; made: string; steps?: string[]; url?: string }[] = [
   {
-    title: "Browser agent",
+    title: "Dobby",
     text: "It finishes multi-step tasks on the web by looking at the page, the way you would. If a step fails, it tries again or changes the plan.",
     made: "2025. Vision-language models and Playwright.",
     steps: ["Look", "Plan", "Act", "Check"],
