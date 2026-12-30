@@ -2,11 +2,13 @@
 
 import { useEffect, useRef } from "react";
 import { startTear, type TearLayout } from "@/lib/tear";
+import mask from "@/public/hercules-mask.png";
+import photo from "@/public/hercules.jpg";
 
 // The canvas is as tall as the part above the pedestal; CSS sets its size and position.
 const layout: TearLayout = {
-  image: "/hercules.jpg",
-  mask: "/hercules-mask.png",
+  image: photo.src,
+  mask: mask.src,
   hole: [0.6, 0.125, 0.085],
   brush: 0.085,
   foot: 0.7,
