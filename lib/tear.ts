@@ -6,6 +6,8 @@ const CELL = 6; // px per grid cell
 const NOISE = 512; // px, the noise tile repeats after this
 const THRESHOLD = 0.5; // how torn a spot must be to open
 const PEAK = 0.95; // how torn the middle of a fresh tear is
+const WHOLE = 0.95; // seconds the paper stays whole while it slides in
+const RIP = 1.3; // seconds the brow takes to tear open
 
 const VERTEX = `#version 300 es
 in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
@@ -183,8 +185,8 @@ const load = (src: string) =>
     image.src = src;
   });
 
-/** Draws the sculpture on a canvas and lets the pointer tear it. Returns a function that stops it. */
-export function startTear(canvas: HTMLCanvasElement, layout: TearLayout) {
+/** Draws the sculpture on a canvas and lets the pointer tear it. Calls `onReady` once it is drawn. Returns a function that stops it. */
+export function startTear(canvas: HTMLCanvasElement, layout: TearLayout, onReady: () => void) {
   const gl = canvas.getContext("webgl2", { antialias: false, premultipliedAlpha: true });
   if (!gl) return null;
   const program = gl.createProgram();
@@ -228,7 +230,6 @@ export function startTear(canvas: HTMLCanvasElement, layout: TearLayout) {
   let frame = 0;
   let last = 0;
   let clock = 0;
-  let opened = 0;
   let ratio = 1;
   let width = 1;
   let height = 1;
@@ -301,16 +302,16 @@ export function startTear(canvas: HTMLCanvasElement, layout: TearLayout) {
     last = now;
     const quiet = still.matches;
     if (!quiet) clock += dt;
-    opened = quiet ? 1 : Math.min(1, opened + dt / 1.1);
+    const opened = quiet ? 1 : 1 - (1 - Math.min(1, Math.max(0, (clock - WHOLE) / RIP))) ** 3;
 
     const hole = { x: box.x + box.w * layout.hole[0], y: box.y + box.h * layout.hole[1], r: box.h * layout.hole[2] };
-    if (!quiet) {
+    if (!quiet && opened > 0) {
       // The mind keeps working at the paper by itself.
       const turn = clock * 0.55;
       stamp(
         hole.x + Math.cos(turn) * hole.r * 1.25 + Math.sin(clock * 1.3) * hole.r * 0.25,
         hole.y + Math.sin(turn * 1.6) * hole.r * 0.75,
-        hole.r * (0.85 + 0.2 * Math.sin(clock * 0.9)),
+        hole.r * (0.85 + 0.2 * Math.sin(clock * 0.9)) * opened,
       );
     }
 
@@ -330,7 +331,7 @@ export function startTear(canvas: HTMLCanvasElement, layout: TearLayout) {
     gl.uniform2f(u.fieldSize, cols * CELL, rows * CELL);
     gl.uniform1f(u.dpr, dpr);
     gl.uniform1f(u.time, clock);
-    gl.uniform1f(u.open, 0.25 + 0.75 * (1 - (1 - opened) ** 3) + 0.06 * Math.sin(clock * 1.1));
+    gl.uniform1f(u.open, opened * (1 + 0.06 * Math.sin(clock * 1.1)));
     gl.uniform4f(u.box, box.x, box.y, box.w, box.h);
     gl.uniform1f(u.foot, layout.foot);
     gl.uniform1f(u.depth, layout.depth);
@@ -358,8 +359,17 @@ export function startTear(canvas: HTMLCanvasElement, layout: TearLayout) {
     ready = true;
     last = performance.now();
     resize();
-    wake();
-  }, () => {});
+    // Two frames on, the slow first draw is over and movement will be smooth.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (stopped) return;
+        clock = 0;
+        canvas.classList.add("ready");
+        onReady();
+        wake();
+      }),
+    );
+  }, onReady);
 
   const sizes = new ResizeObserver(resize);
   sizes.observe(canvas);

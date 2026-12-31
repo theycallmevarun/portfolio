@@ -167,11 +167,17 @@ h1 {
 .line > span {
   display: inline-block;
   white-space: nowrap;
-  animation: rise 1.15s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: rise 1.15s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .role .line > span {
-  animation-delay: 0.15s;
+  animation-delay: 0.25s;
+}
+
+/* Set while the sculpture is being prepared. */
+.hold .line > span,
+.hold .intro {
+  animation-play-state: paused;
 }
 
 .cursor {
@@ -196,6 +202,20 @@ h1 {
   }
 }
 
+/* The sculpture follows the name in, from the bottom edge of the screen. */
+@keyframes place {
+  from {
+    transform: translateY(101%) rotate(5deg);
+  }
+}
+
+@keyframes unveil {
+  from {
+    clip-path: inset(0 0 100%);
+    transform: translateY(0.9em);
+  }
+}
+
 .intro {
   align-self: end;
   /* Leaves room for the role, and sits on the same line as "engineer". */
@@ -203,6 +223,7 @@ h1 {
   margin-bottom: calc(var(--role) * 0.09 - 6.5px);
   font-size: clamp(18px, 1.45vw, 22px);
   line-height: 1.4;
+  animation: unveil 1.15s 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* Sculpture */
@@ -216,6 +237,11 @@ h1 {
   height: var(--bust);
   aspect-ratio: 0.74;
   translate: -50% 0;
+}
+
+/* Set once the pictures have arrived. The brow tears open as this settles. */
+.sculpture.ready {
+  animation: place 1.3s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* Shared section parts */
@@ -847,6 +873,8 @@ section {
   }
 
   .line > span,
+  .intro,
+  .sculpture.ready,
   .cursor {
     animation: none;
   }

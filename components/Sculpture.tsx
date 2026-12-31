@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { preload } from "react-dom";
 import { startTear, type TearLayout } from "@/lib/tear";
 import mask from "@/public/hercules-mask.png";
 import photo from "@/public/hercules.jpg";
@@ -17,9 +18,24 @@ const layout: TearLayout = {
 };
 
 export function Sculpture() {
+  // Fetched with the page, so the sculpture can follow the name in.
+  preload(photo.src, { as: "image", fetchPriority: "high" });
+  preload(mask.src, { as: "image", fetchPriority: "high" });
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (canvas.current) return startTear(canvas.current, layout) ?? undefined;
+    if (!canvas.current) return;
+    // The name waits for the sculpture, briefly, so the opening plays as one.
+    const page = document.documentElement;
+    const release = () => page.classList.remove("hold");
+    page.classList.add("hold");
+    const limit = setTimeout(release, 800);
+    const stop = startTear(canvas.current, layout, release);
+    if (!stop) release();
+    return () => {
+      clearTimeout(limit);
+      release();
+      stop?.();
+    };
   }, []);
   return (
     <canvas
